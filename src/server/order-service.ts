@@ -18,8 +18,8 @@ export function pgErrorCode(error: unknown): string | undefined {
 
 type OrderLines = {
   orderDate: string;
-  note: string | null;
-  items: { productId: number; quantity: number }[];
+  note?: string | null;
+  items: { productId: number; quantity: number; note?: string | null }[];
 };
 
 /** Ghi các món vào đợt; trả về false nếu có món không bán trong đợt này. */
@@ -28,9 +28,13 @@ async function insertOrders(
   buyer: { userId: number } | { customerName: string },
   input: OrderLines,
 ): Promise<boolean> {
-  const quantities = new Map<number, number>();
+  const lines = new Map<number, { quantity: number; note: string | null }>();
   for (const item of input.items) {
-    quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
+    const line = lines.get(item.productId);
+    lines.set(item.productId, {
+      quantity: (line?.quantity ?? 0) + item.quantity,
+      note: line?.note ?? item.note ?? input.note ?? null,
+    });
   }
   const available = await tx
     .select({ id: products.id, price: products.price })
@@ -42,17 +46,17 @@ async function insertOrders(
         eq(orderDayProducts.orderDate, input.orderDate),
       ),
     )
-    .where(and(inArray(products.id, [...quantities.keys()]), eq(products.isActive, true)));
-  if (available.length !== quantities.size) return false;
+    .where(and(inArray(products.id, [...lines.keys()]), eq(products.isActive, true)));
+  if (available.length !== lines.size) return false;
 
   await tx.insert(orders).values(
     available.map((product) => ({
       ...buyer,
       productId: product.id,
       orderDate: input.orderDate,
-      quantity: quantities.get(product.id)!,
+      quantity: lines.get(product.id)!.quantity,
       unitPrice: product.price,
-      note: input.note,
+      note: lines.get(product.id)!.note,
     })),
   );
   return true;

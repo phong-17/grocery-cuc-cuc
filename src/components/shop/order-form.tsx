@@ -7,11 +7,15 @@ import { formatMoney } from "@/lib/format";
 import { placeOrders } from "@/server/order-actions";
 import { BlossomCount } from "../sakura";
 import { Button } from "../ui/button";
-import { TextField } from "../ui/field";
 import { EmptyState } from "../ui/page";
 import { Stepper } from "../ui/stepper";
 
 type MenuItem = { id: number; name: string; price: number; note: string | null };
+
+/** Ô ghi chú vừa hiện mà bị thanh đặt món che thì cuộn nhẹ vừa đủ để thấy. */
+function revealIfCovered(input: HTMLInputElement | null) {
+  input?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
 
 export function OrderForm({
   orderDate,
@@ -23,7 +27,7 @@ export function OrderForm({
   className?: string;
 }) {
   const [quantities, setQuantities] = useState<Record<number, number>>({});
-  const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<Record<number, string>>({});
   const [pending, startTransition] = useTransition();
 
   // Bỏ qua món vừa bị ngừng bán trong lúc đang chọn.
@@ -35,10 +39,10 @@ export function OrderForm({
     startTransition(async () => {
       const result = await placeOrders({
         orderDate,
-        note,
         items: chosen.map((product) => ({
           productId: product.id,
           quantity: quantities[product.id],
+          note: notes[product.id] ?? "",
         })),
       });
       if (!result.ok) {
@@ -48,7 +52,7 @@ export function OrderForm({
       }
       toast.success(result.message);
       setQuantities({});
-      setNote("");
+      setNotes({});
       // Đơn vừa đặt và nút thanh toán nằm phía trên thực đơn.
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -67,54 +71,59 @@ export function OrderForm({
       <h2 id="menu-title" className="mb-3 text-2xl font-bold">
         Chọn món
       </h2>
-      <ul className="grid gap-3 lg:grid-cols-2">
+      <ul className="grid items-start gap-3 lg:grid-cols-2">
         {products.map((product) => {
           const quantity = quantities[product.id] ?? 0;
           return (
             <li
               key={product.id}
-              className={cn(
-                "card flex items-center gap-3 p-3 transition-colors",
-                quantity > 0 && "border-petal-400",
-              )}
+              className={cn("card p-3 transition-colors", quantity > 0 && "border-petal-400")}
             >
-              <BlossomCount count={quantity} />
-              <div className="min-w-0 flex-1">
-                <p className="leading-snug font-semibold break-words">{product.name}</p>
-                {product.note && (
-                  <p className="text-sm leading-snug text-ink-soft">{product.note}</p>
-                )}
-                <p className="font-semibold text-petal-700">{formatMoney(product.price)}</p>
+              <div className="flex items-center gap-3">
+                <BlossomCount count={quantity} />
+                <div className="min-w-0 flex-1">
+                  <p className="leading-snug font-semibold break-words">{product.name}</p>
+                  {product.note && (
+                    <p className="text-sm leading-snug text-ink-soft">{product.note}</p>
+                  )}
+                  <p className="font-semibold text-petal-700">{formatMoney(product.price)}</p>
+                </div>
+                <Stepper
+                  label={product.name}
+                  value={quantity}
+                  onChange={(value) => setQuantities((q) => ({ ...q, [product.id]: value }))}
+                />
               </div>
-              <Stepper
-                label={product.name}
-                value={quantity}
-                onChange={(value) => setQuantities((q) => ({ ...q, [product.id]: value }))}
-              />
+              {quantity > 0 && (
+                <input
+                  ref={revealIfCovered}
+                  type="text"
+                  aria-label={`Ghi chú cho ${product.name}`}
+                  placeholder="Ghi chú: ít ngọt, giao tầng 5..."
+                  maxLength={200}
+                  value={notes[product.id] ?? ""}
+                  onChange={(event) => {
+                    const { value } = event.target;
+                    setNotes((n) => ({ ...n, [product.id]: value }));
+                  }}
+                  // Chừa chỗ cho thanh "Đặt món" và menu dưới đáy.
+                  className="input mt-2.5 animate-drop scroll-mb-44 md:scroll-mb-28"
+                />
+              )}
             </li>
           );
         })}
       </ul>
 
       {count > 0 && (
-        <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 mt-4 animate-sheet space-y-3 rounded-3xl border border-petal-300 bg-white p-4 shadow-float md:bottom-4">
-          <TextField
-            label="Ghi chú"
-            optional
-            maxLength={200}
-            placeholder="Ít ngọt, giao tầng 5..."
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-          <div className="flex items-center justify-between gap-3">
-            <p className="leading-tight">
-              <span className="block text-sm text-ink-soft">{count} món</span>
-              <span className="text-xl font-bold">{formatMoney(total)}</span>
-            </p>
-            <Button pending={pending} onClick={submit}>
-              Đặt món
-            </Button>
-          </div>
+        <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 mt-4 flex animate-sheet items-center justify-between gap-3 rounded-3xl border border-petal-300 bg-white px-4 py-3 shadow-float md:bottom-4">
+          <p className="leading-tight">
+            <span className="block text-sm text-ink-soft">{count} món</span>
+            <span className="text-xl font-bold">{formatMoney(total)}</span>
+          </p>
+          <Button pending={pending} onClick={submit}>
+            Đặt món
+          </Button>
         </div>
       )}
     </section>

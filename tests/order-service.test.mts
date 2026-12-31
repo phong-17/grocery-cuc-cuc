@@ -88,6 +88,21 @@ test("một lần đặt nhiều món tạo nhiều dòng và giữ giá lúc đ
   );
 });
 
+test("mỗi món giữ ghi chú riêng", async () => {
+  await place({
+    note: undefined,
+    items: [
+      { productId: bread, quantity: 1, note: "nướng giòn" },
+      { productId: milk, quantity: 1, note: null },
+    ],
+  });
+  const rows = await allOrders();
+  assert.deepEqual(
+    Object.fromEntries(rows.map((r) => [r.productId, r.note])),
+    { [bread]: "nướng giòn", [milk]: null },
+  );
+});
+
 test("không đặt được món đã ngừng bán", async () => {
   assert.equal((await place({ items: [{ productId: retired, quantity: 1 }] })).ok, false);
   assert.equal((await allOrders()).length, 0);

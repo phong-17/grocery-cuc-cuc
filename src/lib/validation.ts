@@ -81,9 +81,10 @@ export const orderDaySchema = z.object({
 
 export const placeOrderSchema = z.object({
   orderDate: isoDate,
-  note: optionalText(200),
+  /** Ghi chú chung cho cả lần đặt (admin đặt hộ). User đặt thì ghi chú theo từng món. */
+  note: optionalText(200).optional(),
   items: z
-    .array(z.object({ productId: id, quantity }))
+    .array(z.object({ productId: id, quantity, note: optionalText(200).optional() }))
     .min(1, "Chọn ít nhất một món")
     .max(50),
 });

@@ -124,6 +124,16 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Ẩn thanh cuộn ở mọi nơi: vẫn cuộn bằng chuột, chạm, bàn phím, và thanh cuộn hiện ra
+     không còn làm nội dung bị đẩy ngang. */
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Khoá cuộn trang khi có hộp thoại mở */
   html:has(dialog[open]) {
     overflow: hidden;

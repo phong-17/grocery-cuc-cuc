@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { orderDayProducts, orderDays, orders, products, users } from "@/db/schema";
@@ -146,10 +146,6 @@ function daySummaries(dates: SQLWrapper) {
     .groupBy(orderDays.orderDate);
 }
 
-export function getDaySummaries(today: string, past: number) {
-  return daySummaries(recentDays(today, past)).orderBy(desc(orderDays.orderDate));
-}
-
 export const DAYS_PER_PAGE = 10;
 
 /** Một trang ngày đặt hàng: ngày sắp tới xếp gần nhất trước, hết rồi tới các ngày đã qua, mới trước. */
@@ -169,6 +165,38 @@ export async function getDayPage(today: string, page: number) {
     daySummaries(onPage).orderBy(...order),
   ]);
   return { total, days };
+}
+
+/** Ngày bán được nhiều tiền nhất và ít nhất, tính các ngày đã tới. Bằng nhau thì lấy ngày mới hơn. */
+export async function getRecordDays(today: string) {
+  // Ngày chưa tới còn đang nhận đơn nên chưa đem ra so.
+  const perDay = db
+    .select({
+      orderDate: orders.orderDate,
+      quantity: totalQuantity.as("quantity"),
+      amount: totalAmount.as("amount"),
+    })
+    .from(orders)
+    .where(lte(orders.orderDate, today))
+    .groupBy(orders.orderDate)
+    .as("per_day");
+  const rank = (direction: SQL) =>
+    sql<number>`row_number() over (order by ${perDay.amount} ${direction}, ${perDay.orderDate} desc)`.mapWith(Number);
+  const ranked = db
+    .select({
+      orderDate: perDay.orderDate,
+      quantity: perDay.quantity,
+      amount: perDay.amount,
+      high: rank(sql`desc`).as("high"),
+      low: rank(sql`asc`).as("low"),
+    })
+    .from(perDay)
+    .as("ranked");
+  const rows = await db.select().from(ranked).where(or(eq(ranked.high, 1), eq(ranked.low, 1)));
+  return {
+    highest: rows.find((row) => row.high === 1) ?? null,
+    lowest: rows.find((row) => row.low === 1) ?? null,
+  };
 }
 
 export async function getDashboard(orderDate: string | null) {

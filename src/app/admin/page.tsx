@@ -5,10 +5,10 @@ import { RevenueSplit } from "@/components/admin/revenue-split";
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page";
 import { UrlSelect } from "@/components/ui/url-select";
 import { requireAdmin } from "@/lib/auth";
-import { formatDayLong, formatDayShort, isIsoDate, todayInVietnam } from "@/lib/dates";
+import { formatDayLong, isIsoDate, todayInVietnam } from "@/lib/dates";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { guestFilter } from "@/lib/orders";
-import { getDashboard, getDayOptions, getDaySummaries } from "@/server/queries";
+import { getDashboard, getDayOptions, getRecordDays } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Tổng quan" };
 
@@ -24,10 +24,10 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/admin">, "sea
   await requireAdmin();
   const { date } = await searchParams;
   const orderDate = isIsoDate(date) ? date : null;
-  const [{ totals, byProduct, debtors }, days, recentDays] = await Promise.all([
+  const [{ totals, byProduct, debtors }, days, records] = await Promise.all([
     getDashboard(orderDate),
     getDayOptions(),
-    orderDate ? [] : getDaySummaries(todayInVietnam(), 10),
+    orderDate ? null : getRecordDays(todayInVietnam()),
   ]);
   const maxQuantity = Math.max(1, ...byProduct.map((product) => product.quantity));
   // Tổng quan đang xem mọi ngày thì trang Đơn hàng cũng phải gộp mọi ngày.
@@ -58,7 +58,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/admin">, "sea
           Tạo ngày ở trang Tạo ngày đặt hàng để mọi người bắt đầu đặt nhé.
         </EmptyState>
       ) : (
-        <div className="grid items-start gap-5 md:grid-cols-6">
+        <div className="grid gap-5 md:grid-cols-6">
           <Panel title="Tiền hàng" className="md:col-span-4">
             <RevenueSplit
               total={totals.amount}
@@ -110,68 +110,42 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/admin">, "sea
             </table>
           </Panel>
 
-          <Panel title="Chưa thanh toán" className="md:col-span-6 lg:col-span-3">
+          <Panel title="Chưa thanh toán" className="flex flex-col md:col-span-6 lg:col-span-3">
             {debtors.length === 0 ? (
               <p className="text-ink-soft">Không còn ai nợ. Tuyệt vời!</p>
             ) : (
-              <ul className="-my-1 max-h-96 divide-y divide-line overflow-y-auto">
-                {debtors.map((debtor) => (
-                  <li key={debtor.userId ?? guestFilter(debtor.name)}>
-                    <Link
-                      href={`/admin/orders?user=${debtor.userId ?? encodeURIComponent(guestFilter(debtor.name))}&status=unpaid${dayQuery}`}
-                      className="flex min-h-12 items-center justify-between gap-3 rounded-lg px-1 py-1.5 hover:bg-petal-100"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">{debtor.name}</span>
-                        {(debtor.phone || debtor.customerName) && (
-                          <span className="block text-sm text-ink-soft">
-                            {debtor.phone ?? "Không có tài khoản"}
-                          </span>
-                        )}
-                      </span>
-                      <span className="font-semibold tabular-nums">
-                        {formatMoney(debtor.unpaid)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              // Trên màn rộng danh sách cao bằng thẻ bên cạnh, dài hơn thì cuộn bên trong.
+              <div className="relative flex-1 lg:min-h-72">
+                <ul className="-my-1 max-h-96 divide-y divide-line overflow-y-auto lg:absolute lg:inset-0 lg:my-0 lg:max-h-none">
+                  {debtors.map((debtor) => (
+                    <li key={debtor.userId ?? guestFilter(debtor.name)}>
+                      <Link
+                        href={`/admin/orders?user=${debtor.userId ?? encodeURIComponent(guestFilter(debtor.name))}&status=unpaid${dayQuery}`}
+                        className="flex min-h-12 items-center justify-between gap-3 rounded-lg px-1 py-1.5 hover:bg-petal-100"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{debtor.name}</span>
+                          {(debtor.phone || debtor.customerName) && (
+                            <span className="block text-sm text-ink-soft">
+                              {debtor.phone ?? "Không có tài khoản"}
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {formatMoney(debtor.unpaid)}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </Panel>
 
-          {!orderDate && (
-            <Panel title="Theo từng ngày" className="md:col-span-6">
-              <div className="-mx-1 overflow-x-auto px-1">
-                <table className="w-full min-w-md text-right tabular-nums">
-                  <thead className="text-sm text-ink-soft">
-                    <tr className="border-b border-line">
-                      <th className="py-2 text-left font-medium">Ngày</th>
-                      <th className="py-2 pl-3 font-medium">Số món</th>
-                      <th className="py-2 pl-3 font-medium">Tổng tiền</th>
-                      <th className="py-2 pl-3 font-medium">Đã thanh toán</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {recentDays.map((day) => (
-                      <tr key={day.orderDate}>
-                        <td className="py-1 text-left">
-                          <Link
-                            href={`/admin?date=${day.orderDate}`}
-                            className="inline-flex min-h-10 items-center font-semibold text-petal-700 underline-offset-4 hover:underline"
-                          >
-                            {formatDayShort(day.orderDate)}
-                          </Link>
-                        </td>
-                        <td className="py-1 pl-3">{formatNumber(day.quantity)}</td>
-                        <td className="py-1 pl-3">{formatMoney(day.amount)}</td>
-                        <td className="py-1 pl-3 font-semibold">{formatMoney(day.paid)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Panel>
+          {records?.highest && (
+            <RecordDay title="Ngày cao nhất" day={records.highest} />
           )}
+          {records?.lowest && <RecordDay title="Ngày thấp nhất" day={records.lowest} />}
         </div>
       )}
     </>
@@ -192,6 +166,27 @@ function Panel({
       <h2 className="mb-3 text-xl font-bold">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function RecordDay({
+  title,
+  day,
+}: {
+  title: string;
+  day: { orderDate: string; quantity: number; amount: number };
+}) {
+  return (
+    <Panel title={title} className="md:col-span-3">
+      <p className="text-3xl font-semibold">{formatMoney(day.amount)}</p>
+      <Link
+        href={`/admin/orders?date=${day.orderDate}`}
+        className="inline-flex min-h-11 items-center font-semibold text-petal-700 underline-offset-4 hover:underline"
+      >
+        {formatDayLong(day.orderDate)}
+      </Link>
+      <p className="text-ink-soft">{formatNumber(day.quantity)} món</p>
+    </Panel>
   );
 }
 

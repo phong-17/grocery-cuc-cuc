@@ -11,8 +11,7 @@ import { tooMany } from "./rate-limit";
 
 export async function placeOrders(input: {
   orderDate: string;
-  note: string;
-  items: { productId: number; quantity: number }[];
+  items: { productId: number; quantity: number; note: string }[];
 }): Promise<ActionResult> {
   const user = await requireUser();
   const parsed = placeOrderSchema.safeParse(input);
