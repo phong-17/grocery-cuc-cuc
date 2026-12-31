@@ -149,7 +149,7 @@ function UserActions({ user, onReset }: { user: UserRow; onReset?: () => void })
   return (
     <>
       <Link
-        href={`/admin/orders?user=${user.id}`}
+        href={`/admin/orders?user=${user.id}&date=all`}
         aria-label={`Xem đơn của ${user.userName}`}
         title="Xem đơn"
         className={icon}

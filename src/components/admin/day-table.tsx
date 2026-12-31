@@ -49,16 +49,16 @@ function DayActions({ day, onEdit }: { day: Day; onEdit: () => void }) {
         <ConfirmButton
           size="sm"
           variant="ghost"
-          aria-label={`Xoá đợt ${day.label}`}
-          title="Xoá đợt đặt?"
-          description={`Đợt ${day.label} chưa có đơn nào.`}
-          confirmLabel="Xoá đợt đặt"
+          aria-label={`Xoá ngày ${day.label}`}
+          title="Xoá ngày đặt hàng?"
+          description={`${day.label} chưa có đơn nào.`}
+          confirmLabel="Xoá ngày"
           action={() => deleteOrderDay(day.orderDate)}
         >
           <Trash2 className="size-4" aria-hidden="true" />
         </ConfirmButton>
       )}
-      <Button size="sm" variant="ghost" onClick={onEdit} aria-label={`Sửa đợt ${day.label}`}>
+      <Button size="sm" variant="ghost" onClick={onEdit} aria-label={`Sửa ngày ${day.label}`}>
         <Pencil className="size-4" aria-hidden="true" />
         Sửa
       </Button>
@@ -133,14 +133,14 @@ export function DayTable({
               </span>
             </td>
             <td className="hidden @xl:table-cell">
-              <div className="flex justify-end gap-1">
+              <div className="flex flex-wrap justify-end gap-1 @3xl:flex-nowrap">
                 <DayActions day={day} onEdit={() => setEditing(day)} />
               </div>
             </td>
           </tr>
         ))}
       </DataTable>
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Sửa đợt đặt">
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Sửa ngày đặt hàng">
         {editing && (
           <DayForm
             key={editing.orderDate}

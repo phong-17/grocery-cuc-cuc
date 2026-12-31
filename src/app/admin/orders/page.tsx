@@ -1,30 +1,26 @@
 import type { Metadata } from "next";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
 import { Suspense } from "react";
-import { CreateDayButton } from "@/components/admin/day-dialog";
 import { AddOrderButton } from "@/components/admin/add-order-dialog";
-import { DayTable } from "@/components/admin/day-table";
 import { OrderTable } from "@/components/admin/order-table";
 import { PendingPayments } from "@/components/admin/pending-payments";
-import { buttonClass } from "@/components/ui/button";
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page";
+import { Pagination } from "@/components/ui/pagination";
 import { STATUS_LABEL } from "@/components/ui/status-badge";
 import { UrlSelect } from "@/components/ui/url-select";
 import { requireAdmin } from "@/lib/auth";
-import { addDays, formatDayLong, formatDayShort, isIsoDate, todayInVietnam } from "@/lib/dates";
+import { formatDayLong, formatDayShort, isIsoDate, todayInVietnam } from "@/lib/dates";
 import { formatMoney, formatNumber } from "@/lib/format";
 import {
   type PaymentStatus,
   guestFilter,
-  isDayEditable,
   parseGuestFilter,
   paymentStatus,
 } from "@/lib/orders";
+import { positiveInt } from "@/lib/params";
 import {
   ORDERS_PER_PAGE,
   getDayOptions,
-  getDaySummaries,
+  getDayMenus,
   getGuestNames,
   getOrders,
   getPendingPayments,
@@ -42,19 +38,20 @@ export default function OrdersPage({ searchParams }: PageProps<"/admin/orders">)
   );
 }
 
-function positiveInt(value: string | string[] | undefined): number | null {
-  const number = Number(value);
-  return Number.isInteger(number) && number > 0 && number <= 2_147_483_647 ? number : null;
-}
-
 async function OrdersContent({
   searchParams,
 }: Pick<PageProps<"/admin/orders">, "searchParams">) {
   await requireAdmin();
   const today = todayInVietnam();
   const params = await searchParams;
+  const dayOptions = await getDayOptions();
+  // Mặc định xem ngày đặt mới nhất. Chỉ đường dẫn có date=all (xem nợ, xem đơn của một người)
+  // mới gộp mọi ngày.
+  const allDays = params.date === "all";
+  const latestDay = dayOptions[0]?.orderDate;
+  const selectedDay = allDays ? null : isIsoDate(params.date) ? params.date : (latestDay ?? null);
   const filters = {
-    orderDate: isIsoDate(params.date) ? params.date : null,
+    orderDate: selectedDay,
     userId: positiveInt(params.user),
     customerName: parseGuestFilter(params.user),
     productId: positiveInt(params.product),
@@ -65,9 +62,8 @@ async function OrdersContent({
   };
   const page = positiveInt(params.page) ?? 1;
 
-  const [dayOptions, days, pending, { rows, totals }, users, guests, products] = await Promise.all([
-    getDayOptions(),
-    getDaySummaries(today, 3),
+  const [days, pending, { rows, totals }, users, guests, products] = await Promise.all([
+    getDayMenus(today, 3),
     getPendingPayments(),
     getOrders(filters, page),
     getUserOptions(),
@@ -85,63 +81,30 @@ async function OrdersContent({
     return `/admin/orders?${query}`;
   };
 
-  // Đợt sắp tới xếp gần nhất trước, sau đó là vài đợt vừa qua.
-  const upcoming = days.filter((day) => day.orderDate >= today).reverse();
-  const recent = days.filter((day) => day.orderDate < today);
+  // Hộp "Thêm đơn" chọn sẵn ngày đang xem, để đơn vừa thêm hiện ngay trong danh sách.
+  const defaultDay = (days.find((day) => day.orderDate === selectedDay) ?? days[0])?.orderDate;
 
   return (
     <>
       <PageHeader
         title="Đơn hàng"
         actions={
-          <div className="flex flex-wrap gap-2">
-            {days.length > 0 && (
-              <AddOrderButton
-                days={days.map((day) => ({
-                  orderDate: day.orderDate,
-                  label: formatDayLong(day.orderDate),
-                  productIds: day.productIds,
-                }))}
-                defaultDay={(upcoming[0] ?? days[0]).orderDate}
-                users={users}
-                products={products}
-              />
-            )}
-            <CreateDayButton minDate={addDays(today, 1)} products={products} />
-          </div>
+          defaultDay && (
+            <AddOrderButton
+              days={days.map((day) => ({
+                orderDate: day.orderDate,
+                label: formatDayLong(day.orderDate),
+                productIds: day.productIds,
+              }))}
+              defaultDay={defaultDay}
+              users={users}
+              products={products}
+            />
+          )
         }
       />
 
       <div className="space-y-7">
-        <section aria-labelledby="days-title">
-          <h2 id="days-title" className="mb-3 text-2xl font-bold">
-            Đợt đặt
-          </h2>
-          {days.length === 0 ? (
-            <EmptyState title="Chưa mở đợt nào">
-              Bấm “Tạo đợt đặt” rồi chọn ngày bạn làm bánh. Mọi người sẽ đặt được đến hết ngày hôm
-              trước.
-            </EmptyState>
-          ) : (
-            <DayTable
-              minDate={addDays(today, 1)}
-              products={products}
-              days={[...upcoming, ...recent].map((day) => ({
-                orderDate: day.orderDate,
-                label: formatDayLong(day.orderDate),
-                note: day.note,
-                productIds: day.productIds,
-                isOpen: day.isOpen,
-                orderCount: day.orderCount,
-                quantity: day.quantity,
-                amount: day.amount,
-                accepting: isDayEditable(day, today),
-                expired: day.orderDate <= today,
-              }))}
-            />
-          )}
-        </section>
-
         {pending.length > 0 && (
           <PendingPayments
             payments={pending.map((payment) => ({
@@ -160,7 +123,8 @@ async function OrdersContent({
               <UrlSelect
                 name="date"
                 label="Ngày"
-                allLabel="Tất cả"
+                allLabel={allDays ? "Tất cả ngày" : undefined}
+                defaultValue={latestDay}
                 options={dayOptions.map((day) => ({
                   value: day.orderDate,
                   label: formatDayLong(day.orderDate),
@@ -200,7 +164,7 @@ async function OrdersContent({
 
           {rows.length === 0 ? (
             <EmptyState title="Không có đơn nào khớp">
-              Thử đổi hoặc bỏ bớt bộ lọc phía trên nhé.
+              Thử chọn ngày khác hoặc bỏ bớt bộ lọc phía trên nhé.
             </EmptyState>
           ) : (
             <OrderTable
@@ -218,31 +182,7 @@ async function OrdersContent({
             />
           )}
 
-          {pageCount > 1 && (
-            <nav aria-label="Phân trang" className="mt-4 flex items-center justify-center gap-3">
-              {page > 1 && (
-                <Link
-                  href={pageHref(page - 1)}
-                  aria-label="Trang trước"
-                  className={buttonClass({ variant: "secondary", size: "icon" })}
-                >
-                  <ChevronLeft className="size-5" aria-hidden="true" />
-                </Link>
-              )}
-              <span className="text-ink-soft">
-                Trang {page} / {pageCount}
-              </span>
-              {page < pageCount && (
-                <Link
-                  href={pageHref(page + 1)}
-                  aria-label="Trang sau"
-                  className={buttonClass({ variant: "secondary", size: "icon" })}
-                >
-                  <ChevronRight className="size-5" aria-hidden="true" />
-                </Link>
-              )}
-            </nav>
-          )}
+          <Pagination page={page} pageCount={pageCount} hrefFor={pageHref} />
         </section>
       </div>
     </>

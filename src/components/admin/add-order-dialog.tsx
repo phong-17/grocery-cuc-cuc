@@ -84,7 +84,7 @@ function AddOrderForm({ days, defaultDay, users, products, onDone }: Props & { o
       }}
     >
       <SelectField
-        label="Đợt đặt"
+        label="Ngày đặt hàng"
         value={orderDate}
         options={days.map((d) => ({ value: d.orderDate, label: d.label }))}
         onChange={setOrderDate}
@@ -123,7 +123,7 @@ function AddOrderForm({ days, defaultDay, users, products, onDone }: Props & { o
       <fieldset>
         <legend className="mb-1.5 text-sm font-semibold">Món</legend>
         {menu.length === 0 ? (
-          <p className="text-ink-soft">Đợt này không còn món nào đang bán.</p>
+          <p className="text-ink-soft">Ngày này không còn món nào đang bán.</p>
         ) : (
           <ul className="divide-y divide-line rounded-xl border border-line px-3.5">
             {menu.map((product) => (

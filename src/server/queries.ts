@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { orderDayProducts, orderDays, orders, products, users } from "@/db/schema";
@@ -99,10 +99,10 @@ export function getDayOptions() {
     .orderBy(desc(orderDays.orderDate));
 }
 
-/** Mọi đợt từ `today` trở đi và `past` đợt gần nhất đã qua. Chỉ cộng đơn của các đợt này. */
-export function getDaySummaries(today: string, past: number) {
+/** Mọi ngày từ `today` trở đi và `past` ngày gần nhất đã qua. */
+function recentDays(today: string, past: number) {
   const day = { orderDate: orderDays.orderDate };
-  const shown = unionAll(
+  return unionAll(
     db.select(day).from(orderDays).where(gte(orderDays.orderDate, today)),
     db
       .select(day)
@@ -111,15 +111,30 @@ export function getDaySummaries(today: string, past: number) {
       .orderBy(desc(orderDays.orderDate))
       .limit(past),
   );
+}
+
+const menuIds = sql<number[]>`array(
+  select ${orderDayProducts.productId} from ${orderDayProducts}
+  where ${orderDayProducts.orderDate} = ${orderDays.orderDate}
+)`;
+
+/** Thực đơn của các ngày gần đây, cho hộp "Thêm đơn". Không đọc bảng orders. */
+export function getDayMenus(today: string, past: number) {
+  return db
+    .select({ orderDate: orderDays.orderDate, productIds: menuIds })
+    .from(orderDays)
+    .where(inArray(orderDays.orderDate, recentDays(today, past)))
+    .orderBy(desc(orderDays.orderDate));
+}
+
+/** Cộng đơn của đúng các ngày nằm trong `dates`. */
+function daySummaries(dates: SQLWrapper) {
   return db
     .select({
       orderDate: orderDays.orderDate,
       isOpen: orderDays.isOpen,
       note: orderDays.note,
-      productIds: sql<number[]>`array(
-        select ${orderDayProducts.productId} from ${orderDayProducts}
-        where ${orderDayProducts.orderDate} = ${orderDays.orderDate}
-      )`,
+      productIds: menuIds,
       orderCount: count(orders.id),
       quantity: totalQuantity,
       amount: totalAmount,
@@ -127,9 +142,33 @@ export function getDaySummaries(today: string, past: number) {
     })
     .from(orderDays)
     .leftJoin(orders, eq(orders.orderDate, orderDays.orderDate))
-    .where(inArray(orderDays.orderDate, shown))
-    .groupBy(orderDays.orderDate)
-    .orderBy(desc(orderDays.orderDate));
+    .where(inArray(orderDays.orderDate, dates))
+    .groupBy(orderDays.orderDate);
+}
+
+export function getDaySummaries(today: string, past: number) {
+  return daySummaries(recentDays(today, past)).orderBy(desc(orderDays.orderDate));
+}
+
+export const DAYS_PER_PAGE = 10;
+
+/** Một trang ngày đặt hàng: ngày sắp tới xếp gần nhất trước, hết rồi tới các ngày đã qua, mới trước. */
+export async function getDayPage(today: string, page: number) {
+  const order = [
+    sql`${orderDays.orderDate} < ${today}`,
+    sql`abs(${orderDays.orderDate} - ${today}::date)`,
+  ];
+  const onPage = db
+    .select({ orderDate: orderDays.orderDate })
+    .from(orderDays)
+    .orderBy(...order)
+    .limit(DAYS_PER_PAGE)
+    .offset((page - 1) * DAYS_PER_PAGE);
+  const [[{ total }], days] = await Promise.all([
+    db.select({ total: count() }).from(orderDays),
+    daySummaries(onPage).orderBy(...order),
+  ]);
+  return { total, days };
 }
 
 export async function getDashboard(orderDate: string | null) {

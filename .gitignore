@@ -43,3 +43,7 @@ next-env.d.ts
 
 # dữ liệu database thử trên máy (không còn dùng, xoá được)
 /.data/
+
+# dữ liệu đơn cũ có tên đồng nghiệp
+/seeds/
+/images/

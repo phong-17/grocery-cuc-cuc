@@ -4,9 +4,9 @@ Web app đặt bánh, sữa trong công ty. Next.js (App Router, Server Actions)
 
 ## Cách hoạt động
 
-1. Admin tạo **đợt đặt** cho một ngày ở màn Đơn hàng, ví dụ 08/01, và chọn các món sẽ bán trong đợt.
-2. User chỉ đặt được cho ngày đã mở. Đặt, sửa và huỷ được đến hết ngày hôm trước (07/01), khi đơn chưa thanh toán và admin chưa đóng đợt.
-3. Admin có thể **thêm đơn** hộ người khác, cho tài khoản có sẵn hoặc chỉ ghi tên người không có tài khoản. Admin thêm được cả khi đợt đã đóng hay đã qua hạn.
+1. Admin tạo **ngày đặt hàng** ở màn Tạo ngày đặt hàng, ví dụ 08/01, và chọn các món sẽ bán trong ngày đó.
+2. User chỉ đặt được cho ngày đã mở. Đặt, sửa và huỷ được đến hết ngày hôm trước (07/01), khi đơn chưa thanh toán và admin chưa đóng nhận đơn.
+3. Admin có thể **thêm đơn** hộ người khác, cho tài khoản có sẵn hoặc chỉ ghi tên người không có tài khoản. Admin thêm được cả khi ngày đó đã đóng hay đã qua hạn.
 4. User bấm Thanh toán, quét QR rồi bấm "Tôi đã chuyển khoản". Đơn khoá sửa và chuyển sang chờ xác nhận.
 5. Admin kiểm tra tiền về rồi bấm "Đã nhận tiền", lúc này `payment = true`. Nếu chưa nhận được thì trả đơn về chưa thanh toán.
 

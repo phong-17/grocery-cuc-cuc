@@ -5,5 +5,6 @@ export function formatNumber(value: number): string {
 }
 
 export function formatMoney(value: number): string {
-  return `${numberFormatter.format(value)}đ`;
+  // Khoảng trắng không ngắt để VNĐ không bị rớt xuống dòng.
+  return `${numberFormatter.format(value)}\u00a0VNĐ`;
 }

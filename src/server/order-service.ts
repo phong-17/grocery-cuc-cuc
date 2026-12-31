@@ -168,7 +168,7 @@ export async function addOrders(
       .from(orderDays)
       .where(eq(orderDays.orderDate, input.orderDate))
       .for("share");
-    if (!day) return failure("Không tìm thấy đợt đặt này.");
+    if (!day) return failure("Không tìm thấy ngày đặt hàng này.");
 
     let { buyer } = input;
     if ("userId" in buyer) {
@@ -210,7 +210,7 @@ export async function createOrderDay(db: Database, input: OrderDayInput): Promis
       .onConflictDoNothing()
       .returning({ orderDate: orderDays.orderDate });
     if (!created.length) {
-      return failure(`Ngày ${formatDayMonth(input.orderDate)} đã có đợt đặt rồi.`);
+      return failure(`Ngày ${formatDayMonth(input.orderDate)} đã được tạo rồi.`);
     }
     await tx.insert(orderDayProducts).values(menuRows(input));
     return success(`Đã mở đặt cho ngày ${formatDayMonth(input.orderDate)}`);
@@ -236,15 +236,15 @@ export async function updateOrderDay(
       await tx.insert(orderDayProducts).values(menuRows(input));
       return true;
     });
-    if (!found) return failure("Không tìm thấy đợt đặt này.");
+    if (!found) return failure("Không tìm thấy ngày đặt hàng này.");
   } catch (error) {
     if (pgErrorCode(error) === "23505") {
-      return failure(`Ngày ${formatDayMonth(input.orderDate)} đã có đợt đặt rồi.`);
+      return failure(`Ngày ${formatDayMonth(input.orderDate)} đã được tạo rồi.`);
     }
     throw error;
   }
   return success(
-    moved ? `Đã dời sang ngày ${formatDayMonth(input.orderDate)}` : "Đã lưu đợt đặt",
+    moved ? `Đã dời sang ngày ${formatDayMonth(input.orderDate)}` : "Đã lưu ngày đặt hàng",
   );
 }
 
@@ -254,11 +254,11 @@ export async function deleteOrderDay(db: Database, orderDate: string): Promise<A
   } catch (error) {
     // 23001 / 23503: còn đơn tham chiếu tới ngày này.
     if (["23001", "23503"].includes(pgErrorCode(error) ?? "")) {
-      return failure("Đợt này đã có đơn nên không xoá được. Bạn đóng nhận đơn thay vì xoá nhé.");
+      return failure("Ngày này đã có đơn nên không xoá được. Bạn đóng nhận đơn thay vì xoá nhé.");
     }
     throw error;
   }
-  return success("Đã xoá đợt đặt");
+  return success("Đã xoá ngày đặt hàng");
 }
 
 export type PaymentChange = "confirm" | "reject" | "unpay";

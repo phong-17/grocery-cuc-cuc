@@ -30,13 +30,14 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/admin">, "sea
     orderDate ? [] : getDaySummaries(todayInVietnam(), 10),
   ]);
   const maxQuantity = Math.max(1, ...byProduct.map((product) => product.quantity));
-  const dayQuery = orderDate ? `&date=${orderDate}` : "";
+  // Tổng quan đang xem mọi ngày thì trang Đơn hàng cũng phải gộp mọi ngày.
+  const dayQuery = `&date=${orderDate ?? "all"}`;
 
   return (
     <>
       <PageHeader
         title="Tổng quan"
-        description={orderDate ? formatDayLong(orderDate) : "Tất cả các đợt đặt"}
+        description={orderDate ? formatDayLong(orderDate) : "Tất cả các ngày đặt hàng"}
         actions={
           <div className="w-full sm:w-60">
             <UrlSelect
@@ -54,7 +55,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/admin">, "sea
 
       {totals.quantity === 0 ? (
         <EmptyState title="Chưa có đơn nào">
-          Mở một đợt đặt ở trang Đơn hàng để mọi người bắt đầu đặt nhé.
+          Tạo ngày ở trang Tạo ngày đặt hàng để mọi người bắt đầu đặt nhé.
         </EmptyState>
       ) : (
         <div className="grid items-start gap-5 md:grid-cols-6">
@@ -139,7 +140,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/admin">, "sea
           </Panel>
 
           {!orderDate && (
-            <Panel title="Theo từng đợt" className="md:col-span-6">
+            <Panel title="Theo từng ngày" className="md:col-span-6">
               <div className="-mx-1 overflow-x-auto px-1">
                 <table className="w-full min-w-md text-right tabular-nums">
                   <thead className="text-sm text-ink-soft">

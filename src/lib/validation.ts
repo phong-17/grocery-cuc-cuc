@@ -67,7 +67,7 @@ export const productSchema = z.object({
   name: z.string().trim().min(1, "Nhập tên sản phẩm").max(80, "Tối đa 80 ký tự"),
   price: z
     .string()
-    .transform((v) => v.replace(/[\s.,đ]/g, ""))
+    .transform((v) => v.replace(/vnđ|vnd|đ|[\s.,]/gi, ""))
     .pipe(z.string().regex(/^\d{1,8}$/, "Giá không hợp lệ, ví dụ 25000"))
     .transform(Number),
   note: optionalText(200),

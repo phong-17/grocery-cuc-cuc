@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           toastOptions={{
             style: {
               fontFamily: "var(--font-sans)",
-              fontSize: "0.9375rem",
+              fontSize: "0.8125rem",
               color: "var(--color-ink)",
               borderColor: "var(--color-line)",
               borderRadius: "1rem",

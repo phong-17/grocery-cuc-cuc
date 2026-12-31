@@ -133,7 +133,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
         error={errors.name}
       />
       <TextField
-        label="Giá (đồng)"
+        label="Giá (VNĐ)"
         name="price"
         inputMode="numeric"
         placeholder="25000"

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, Croissant, ReceiptText, ShoppingBag, UserRound, UsersRound } from "lucide-react";
+import { CalendarPlus, ChartColumn, Croissant, ReceiptText, ShoppingBag, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -13,6 +13,7 @@ const LINKS = {
   ],
   admin: [
     { href: "/admin", label: "Tổng quan", icon: ChartColumn },
+    { href: "/admin/days", label: "Tạo ngày đặt hàng", short: "Ngày đặt", icon: CalendarPlus },
     { href: "/admin/orders", label: "Đơn hàng", icon: ReceiptText },
     { href: "/admin/products", label: "Sản phẩm", icon: Croissant },
     { href: "/admin/users", label: "Người dùng", icon: UsersRound },
@@ -77,7 +78,7 @@ export function BottomNav({ area }: { area: NavArea }) {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="flex">
-        {LINKS[area].map(({ href, label, icon: Icon }) => (
+        {LINKS[area].map(({ href, icon: Icon, ...link }) => (
           <li key={href} className="flex-1">
             <Link
               href={href}
@@ -95,7 +96,7 @@ export function BottomNav({ area }: { area: NavArea }) {
               >
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              {label}
+              {"short" in link ? link.short : link.label}
             </Link>
           </li>
         ))}

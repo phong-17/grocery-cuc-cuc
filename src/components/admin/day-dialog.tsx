@@ -45,7 +45,7 @@ export function DayForm({
         error={date ? undefined : errors.orderDate}
       />
       <MultiSelectField
-        label="Các món bán đợt này"
+        label="Các món bán ngày này"
         name="productIds"
         options={options.map((p) => ({
           value: p.id,
@@ -69,7 +69,7 @@ export function DayForm({
       />
       <FormError message={message} />
       <Button type="submit" pending={pending} className="w-full">
-        {day ? "Lưu" : "Tạo đợt đặt"}
+        {day ? "Lưu" : "Tạo ngày"}
       </Button>
     </form>
   );
@@ -87,9 +87,9 @@ export function CreateDayButton({
     <>
       <Button onClick={() => setOpen(true)}>
         <CalendarPlus className="size-5" aria-hidden="true" />
-        Tạo đợt đặt
+        Tạo ngày mới
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Tạo đợt đặt">
+      <Modal open={open} onClose={() => setOpen(false)} title="Tạo ngày đặt hàng">
         <DayForm minDate={minDate} products={products} onDone={() => setOpen(false)} />
       </Modal>
     </>
