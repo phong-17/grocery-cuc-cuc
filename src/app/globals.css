@@ -1,26 +1,209 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
+
+  /* Hồng hoa anh đào, nhạt đến đậm */
+  --color-petal-50: #fff7f9;
+  --color-petal-100: #ffeaf0;
+  --color-petal-200: #ffdbe5;
+  --color-petal-300: #fbc1d2;
+  --color-petal-400: #f29cb7;
+  --color-petal-500: #d9588a;
+  --color-petal-600: #c93a6c;
+  --color-petal-700: #ad2c5a;
+
+  /* Chữ và đường kẻ */
+  --color-ink: #43212f;
+  --color-ink-soft: #7d5163;
+  --color-line: #f5dbe4;
+  --color-field: #b5788e;
+  --color-bark: #7a5650;
+
+  /* Trạng thái thanh toán */
+  --color-leaf: #2f6b47;
+  --color-leaf-soft: #e4f3e9;
+  --color-leaf-fill: #3f8f5e;
+  --color-amber: #8a5200;
+  --color-amber-soft: #fff0d2;
+  --color-amber-fill: #e0a030;
+  --color-rose: #a32a54;
+  --color-rose-soft: #ffe1ea;
+  --color-rose-fill: #c04a78;
+
+  --shadow-card: 0 1px 2px rgb(173 44 90 / 0.05), 0 6px 20px rgb(173 44 90 / 0.06);
+  --shadow-float: 0 8px 30px rgb(110 25 60 / 0.18);
+
+  --animate-bloom: bloom 280ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  --animate-sheet: sheet 220ms ease-out;
+  --animate-drop: drop 140ms ease-out;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes bloom {
+  from {
+    transform: scale(0.7) rotate(-24deg);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+}
+
+/* Cánh hoa: rơi theo gió */
+@keyframes petal-fall {
+  from {
+    translate: 0 0;
+    opacity: 0;
+  }
+  6%,
+  92% {
+    opacity: 0.85;
+  }
+  to {
+    translate: var(--wind) 108vh;
+    opacity: 0;
+  }
+}
+
+/* Đong đưa hai bên, nghiêng theo hướng đang lượn */
+@keyframes petal-sway {
+  from {
+    translate: calc(var(--sway) * -1) 0;
+    rotate: 38deg;
+  }
+  to {
+    translate: var(--sway) 0;
+    rotate: -34deg;
+  }
+}
+
+/* Chạy nhanh gấp đôi nhịp đong đưa: chững lại ở hai đầu, sà xuống ở giữa, như chiếc lá rơi */
+@keyframes petal-dip {
+  to {
+    transform: translateY(calc(var(--sway) * 0.8));
+  }
+}
+
+/* Lật cánh để thấy mặt nghiêng */
+@keyframes petal-flip {
+  from {
+    transform: rotate3d(1, 0.6, 0.3, 0deg);
+  }
+  to {
+    transform: rotate3d(1, 0.6, 0.3, 360deg);
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background: var(--color-petal-50);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Khoá cuộn trang khi có hộp thoại mở */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-petal-600);
+    outline-offset: 2px;
+  }
+}
+
+/* Trong mờ để thấy cánh hoa rơi phía sau. Không dùng backdrop-blur vì hoa chuyển động liên tục,
+   làm mờ sẽ bắt điện thoại vẽ lại từng khung hình. */
+@utility card {
+  border-radius: 1.25rem;
+  border: 1px solid var(--color-line);
+  background: rgb(255 255 255 / 0.62);
+  box-shadow: var(--shadow-card);
+}
+
+/* Cỡ chữ 16px để iPhone không tự phóng to khi chạm vào ô nhập */
+@utility input {
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-field);
+  background: white;
+  padding: 0.5rem 0.875rem;
+  font-size: 1rem;
+  color: var(--color-ink);
+
+  &::placeholder {
+    color: var(--color-ink-soft);
+    opacity: 0.75;
+  }
+
+  &:focus-visible {
+    outline-offset: 0;
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--color-rose);
+  }
+
+  &:is(input, textarea):read-only {
+    border-color: var(--color-line);
+    background: var(--color-petal-100);
+    color: var(--color-ink-soft);
+  }
+}
+
+@utility petal-fall {
+  animation: petal-fall var(--fall) linear var(--delay) infinite;
+}
+
+@utility petal-sway {
+  animation:
+    petal-sway var(--swing) ease-in-out var(--delay) infinite alternate,
+    petal-dip calc(var(--swing) / 2) ease-in-out var(--delay) infinite alternate;
+}
+
+@utility petal-flip {
+  animation: petal-flip var(--flip) linear var(--delay) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+
+  .petal-fall {
+    display: none;
+  }
 }

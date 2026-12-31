@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tiệm Cúc Cúc
 
-## Getting Started
+Web app đặt bánh, sữa trong công ty. Next.js (App Router, Server Actions) làm việc trực tiếp với Neon Postgres, deploy trên Vercel, không có backend riêng.
 
-First, run the development server:
+## Cách hoạt động
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Admin tạo **đợt đặt** cho một ngày ở màn Đơn hàng, ví dụ 08/01, và chọn các món sẽ bán trong đợt.
+2. User chỉ đặt được cho ngày đã mở. Đặt, sửa và huỷ được đến hết ngày hôm trước (07/01), khi đơn chưa thanh toán và admin chưa đóng đợt.
+3. Admin có thể **thêm đơn** hộ người khác, cho tài khoản có sẵn hoặc chỉ ghi tên người không có tài khoản. Admin thêm được cả khi đợt đã đóng hay đã qua hạn.
+4. User bấm Thanh toán, quét QR rồi bấm "Tôi đã chuyển khoản". Đơn khoá sửa và chuyển sang chờ xác nhận.
+5. Admin kiểm tra tiền về rồi bấm "Đã nhận tiền", lúc này `payment = true`. Nếu chưa nhận được thì trả đơn về chưa thanh toán.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Đơn của ngày đã qua không sửa được nhưng vẫn thanh toán được. Mọi mốc ngày tính theo giờ Việt Nam. Các luật này nằm trong `src/server/order-service.ts`, có test ở `tests/`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Chạy và deploy
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Xem [HUONG-DAN.md](HUONG-DAN.md).
 
-## Learn More
+## Lệnh khác
 
-To learn more about Next.js, take a look at the following resources:
+| Lệnh | Việc |
+| --- | --- |
+| `npm test` | Test các luật đặt, sửa, thanh toán |
+| `npm run lint` | Kiểm tra lint |
+| `npm run typecheck` | Kiểm tra kiểu |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Đổi tên tiệm ở `src/lib/config.ts`. Bảng màu nằm ở đầu `src/app/globals.css`.

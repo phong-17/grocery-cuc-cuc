@@ -1,0 +1,2 @@
+CREATE INDEX "orders_unpaid_idx" ON "orders" USING btree ("order_date") WHERE not "orders"."payment";--> statement-breakpoint
+CREATE INDEX "orders_customer_name_idx" ON "orders" USING btree ("customer_name") WHERE "orders"."customer_name" is not null;
